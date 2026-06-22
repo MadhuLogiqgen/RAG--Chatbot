@@ -1,0 +1,39 @@
+# Render Blueprint for the RAG Chatbot backend (FastAPI).
+# Deploy: Render Dashboard -> New -> Blueprint -> pick this repo.
+# It will prompt for the env vars marked `sync: false`.
+services:
+  - type: web
+    name: rag-chatbot-api
+    runtime: python
+    plan: free
+    region: oregon
+    # Repo root is the working dir. The app is imported as `backend.main:app`,
+    # and migrations run from the `backend/` dir (alembic.ini uses a relative script_location).
+    buildCommand: "pip install -r backend/requirements.txt && cd backend && alembic upgrade head"
+    startCommand: "uvicorn backend.main:app --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      # Supabase Session pooler connection string (URL-encode special chars in the password).
+      - key: DATABASE_URL
+        sync: false
+      # Leave unset to let Render generate a strong secret.
+      - key: SECRET_KEY
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: LLM_PROVIDER
+        value: openai
+      - key: LLM_MODEL
+        value: gpt-4o-mini
+      - key: EMBEDDING_MODEL
+        value: text-embedding-3-small
+      # Your Vercel production URL, e.g. https://rag-chatbot.vercel.app (comma-separated for multiple).
+      - key: CORS_ORIGINS
+        sync: false
+      # Allow Vercel preview deployments through CORS. Adjust to your project slug.
+      - key: CORS_ORIGIN_REGEX
+        value: "https://.*\\.vercel\\.app"
+      - key: ENVIRONMENT
+        value: production
